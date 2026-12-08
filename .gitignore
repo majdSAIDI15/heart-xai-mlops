@@ -1,0 +1,6 @@
+# Environnement virtuel Python (~68 000 fichiers) : ne jamais le versionner
+.venv/
+__pycache__/
+
+# Le projet a son propre dépôt git : travailler dans heart-xai-mlops/
+heart-xai-mlops/
