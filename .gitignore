@@ -2,5 +2,5 @@
 .venv/
 __pycache__/
 
-# Le projet a son propre dépôt git : travailler dans heart-xai-mlops/
-heart-xai-mlops/
+# Ancien historique git local du sous-dossier (non publié)
+.sauvegarde-git-heart-xai-mlops/

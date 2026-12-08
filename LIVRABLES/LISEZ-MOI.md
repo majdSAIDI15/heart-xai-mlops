@@ -10,7 +10,7 @@ Réalisé par **Majd SAIDI** et **Malak DRISSI**.
 | `2_Presentation_MLOps_XAI_Risque_Cardiaque.pptx` | Même présentation au format PowerPoint, **avec notes d'orateur** (~15 min) |
 | `3_Code_source_heart-xai-mlops.zip` | Dépôt complet : `src/`, `tests/`, `monitoring/`, `.github/workflows/`, `README.md`, Docker, données |
 
-Le dépôt de code complet (avec son historique git) se trouve aussi dans `../heart-xai-mlops/`.
+Le code complet est dans le dossier `heart-xai-mlops/` de ce dépôt (`src/`, `tests/`, `monitoring/`, `.github/workflows/`) ; l'archive zip en est une copie hors-ligne. Dépôt GitHub : https://github.com/majdSAIDI15/heart-xai-mlops
 
 ## Lancer le projet (3 commandes, Python 3.10)
 
@@ -20,20 +20,6 @@ python -m src.train
 uvicorn src.app:app --reload        # puis ouvrir http://127.0.0.1:8000
 ```
 
-## Publier le dépôt sur GitHub (à faire par vous)
-
-Le dépôt git local est prêt (commits faits). Pour le publier et déclencher la CI GitHub Actions :
-
-```bash
-cd heart-xai-mlops
-gh repo create heart-xai-mlops --private --source . --remote origin --push
-# ou, sans gh : créer le dépôt vide sur github.com puis
-git remote add origin https://github.com/<votre-compte>/heart-xai-mlops.git
-git push -u origin main
-```
-
-Le badge CI du README pointe vers `github.com/majdSAIDI15/heart-xai-mlops` ; adaptez-le si vous choisissez un autre nom.
-Pour le partager avec l'enseignant : *Settings → Collaborators* (dépôt privé) ou passer le dépôt en public.
 
 ## À vérifier avant l'envoi
 

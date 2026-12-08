@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Pipeline MLOps explicable — risque cardiaque</title>
+<style>
+@page { size: 1280px 720px; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: #14213D; background: #fff; }
+:root { --ink:#14213D; --heart:#D7263D; --rose:#FF8A98; --teal:#1B998B; --amber:#F4A259; --slate:#5C6B7A; --mist:#F1F4F8; --line:#D9E0E8; --sky:#3D7EAA; }
+.slide { width: 1280px; height: 720px; position: relative; overflow: hidden; break-after: page; padding: 52px 72px 64px; background: #fff; }
+.slide.dark { background: var(--ink); color: #fff; }
+.kicker { font-size: 15px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--heart); margin: 0 0 8px; }
+.dark .kicker { color: var(--rose); }
+h1 { font-size: 44px; line-height: 1.12; margin: 0 0 28px; font-weight: 700; letter-spacing: -0.6px; }
+h2 { font-size: 24px; margin: 0 0 10px; font-weight: 700; }
+p, li { font-size: 20px; line-height: 1.45; }
+p { margin: 0 0 12px; }
+ul { margin: 0; padding-left: 24px; }
+li { margin-bottom: 8px; }
+b { font-weight: 700; }
+.muted { color: var(--slate); }
+.dark .muted { color: #B8C4D3; }
+.small { font-size: 16px; }
+.caption { font-size: 15px; color: var(--slate); margin-top: 6px; }
+code { font-family: Consolas, "Courier New", monospace; font-size: 0.86em; background: var(--mist); padding: 1px 6px; border-radius: 5px; }
+.dark code { background: rgba(255,255,255,.12); color: #fff; }
+.footer { position: absolute; left: 72px; right: 72px; bottom: 22px; display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: #8A96A3; }
+.dark .footer { color: #8FA0B5; }
+.footer svg { height: 14px; width: 60px; }
+.row { display: flex; gap: 28px; }
+.col { flex: 1; }
+.card { background: var(--mist); border-radius: 18px; padding: 22px 24px; }
+.dark .card { background: rgba(255,255,255,.07); }
+.card h2 { font-size: 22px; }
+.card p, .card li { font-size: 18px; }
+.ic { width: 46px; height: 46px; border-radius: 50%; background: var(--heart); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; flex: none; }
+.ic.teal { background: var(--teal); } .ic.ink { background: var(--ink); } .ic.amber { background: #D9822B; } .ic.sky { background: var(--sky); }
+.head { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.head h2 { margin: 0; }
+.stat .v { font-size: 58px; font-weight: 800; line-height: 1; letter-spacing: -1.5px; }
+.stat .l { font-size: 17px; color: var(--slate); margin-top: 8px; line-height: 1.35; }
+.dark .stat .l { color: #B8C4D3; }
+.red { color: var(--heart); } .tealc { color: var(--teal); } .rose { color: var(--rose); } .amberc { color: #C76E1C; }
+img.fig { display: block; max-width: 100%; border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: 17px; }
+th { text-align: left; background: var(--ink); color: #fff; font-weight: 600; padding: 9px 12px; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--line); }
+tr:nth-child(even) td { background: #F8FAFC; }
+.ok { color: var(--teal); font-weight: 800; } .ko { color: var(--heart); font-weight: 800; }
+.quote { font-size: 36px; line-height: 1.3; font-weight: 600; }
+.pill { display: inline-block; padding: 4px 14px; border-radius: 999px; font-size: 15px; font-weight: 700; color: #fff; }
+.pill.red { background: var(--heart); color: #fff; } .pill.teal { background: var(--teal); } .pill.amber { background: #D9822B; } .pill.ink { background: var(--ink); }
+pre { margin: 0; background: #0E1A30; color: #E6EDF6; border-radius: 14px; padding: 18px 22px; font-family: Consolas, monospace; font-size: 16px; line-height: 1.5; white-space: pre; }
+.dark pre { background: rgba(0,0,0,.28); }
+.pipe { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 40px; position: relative; }
+.stage { background: var(--mist); border-radius: 16px; padding: 16px 18px 16px; position: relative; min-height: 150px; }
+.stage .n { position: absolute; top: -14px; left: 16px; }
+.stage h2 { font-size: 20px; margin: 18px 0 6px; }
+.stage p { font-size: 15.5px; line-height: 1.38; margin: 0; color: #33445A; }
+.arrow { position: absolute; right: -32px; top: 50%; transform: translateY(-50%); font-size: 26px; color: var(--slate); }
+.loop { margin-top: 20px; background: var(--ink); color: #fff; border-radius: 14px; padding: 14px 22px; font-size: 18px; }
+.loop b { color: var(--rose); }
+.ecg { position: absolute; left: 0; width: 1280px; height: 120px; }
+.check li { list-style: none; position: relative; padding-left: 6px; }
+.check li::before { content: "✓"; position: absolute; left: -24px; color: var(--teal); font-weight: 800; }
+.bar { height: 14px; border-radius: 7px; background: var(--line); position: relative; overflow: hidden; }
+.bar > div { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 7px; }
+</style>
+</head>
+<body>
+
+<!-- 1. Titre -->
+<section class="slide dark">
+  <div class="kicker" style="margin-top:40px">Mini-projet · MLOps et Cloud Computing</div>
+  <h1 style="font-size:58px; max-width:1050px; margin-bottom:22px">Pipeline MLOps explicable pour la prédiction du risque cardiaque</h1>
+  <p class="muted" style="font-size:24px; max-width:980px">Quand le modèle « change d'avis » en environnement clinique, peut-on le détecter à l'avance grâce à la dérive de ses explications&nbsp;?</p>
+  <svg class="ecg" style="top:420px" viewBox="0 0 1280 120" preserveAspectRatio="none">
+    <polyline fill="none" stroke="#D7263D" stroke-width="4" stroke-linejoin="round" points="0,70 200,70 225,58 250,70 320,70 340,84 362,8 386,112 406,70 460,70 500,50 540,70 680,70 700,60 720,70 770,70 786,82 806,16 826,106 846,70 900,70 935,54 970,70 1280,70"/>
+    <circle cx="362" cy="8" r="7" fill="#FF8A98"/>
+  </svg>
+  <div style="position:absolute; left:72px; right:72px; bottom:64px; display:flex; justify-content:space-between; font-size:18px">
+    <div><span class="muted" style="font-size:13px; letter-spacing:2px; text-transform:uppercase">Réalisé par</span><br><b style="font-size:24px">Majd SAIDI</b><br><b style="font-size:24px">Malak DRISSI</b></div>
+    <div style="text-align:center"><span class="muted" style="font-size:13px; letter-spacing:2px; text-transform:uppercase">ENSAM Rabat · Filière INDIA</span><br><b style="font-size:20px">A.U. 2026/2027 · Semestre 5</b></div>
+    <div style="text-align:right"><span class="muted" style="font-size:13px; letter-spacing:2px; text-transform:uppercase">Encadré par</span><br><b style="font-size:24px">Pr. El Qadi</b></div>
+  </div>
+</section>
+
+<!-- 2. Question -->
+<section class="slide">
+  <div class="kicker">Le problème</div>
+  <h1>Les explications arrivent tout de suite, les diagnostics des mois plus tard</h1>
+  <div class="row" style="margin-top:8px">
+    <div class="col card"><div class="head"><span class="ic">1</span><h2>Chaque prédiction est expliquée</h2></div><p>SHAP donne, sans attendre, les facteurs qui ont fait pencher le modèle pour chaque patient.</p></div>
+    <div class="col card"><div class="head"><span class="ic sky">2</span><h2>La vérité arrive tard</h2></div><p>Le diagnostic de référence (coronarographie, suivi) n'est connu qu'avec un retard de plusieurs mois.</p></div>
+    <div class="col card"><div class="head"><span class="ic teal">3</span><h2>L'idée</h2></div><p>Surveiller la <b>distribution des explications</b> pour voir le modèle changer d'avis <b>avant</b> que la performance ne puisse être mesurée.</p></div>
+  </div>
+  <div style="margin-top:36px; padding:24px 30px; background:var(--ink); color:#fff; border-radius:18px">
+    <div class="quote" style="font-size:28px">L'explainer n'est donc pas un accessoire : c'est un <span class="rose">actif MLOps</span> à versionner, tester, contrôler et surveiller.</div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>2</span></div>
+</section>
+
+<!-- 3. Livrables -->
+<section class="slide">
+  <div class="kicker">Ce qui a été livré</div>
+  <h1>Un pipeline complet, de la donnée au monitoring</h1>
+  <div class="row">
+    <div class="col">
+      <ul class="check" style="padding-left:28px">
+        <li><code>train.py</code> — XGBoost + modèle <b>et</b> explainer dans MLflow + résumé SHAP</li>
+        <li><code>app.py</code> — FastAPI : probabilité + <b>top-3 SHAP</b>, audit, interface web</li>
+        <li><code>test_shap_consistency.py</code> — l'explainer rechargé reproduit l'entraînement</li>
+        <li><code>ci.yml</code> — lint, entraînement, cohérence, <b>gate de classement SHAP</b>, Docker</li>
+        <li><code>drift_report.py</code> — <b>PSI + KS</b> des SHAP, Evidently</li>
+        <li>README (démarrage en 3 commandes) + rapport + étude de dérive</li>
+      </ul>
+    </div>
+    <div style="width:400px; display:grid; grid-template-columns:1fr 1fr; gap:18px">
+      <div class="card stat"><div class="v red">45</div><div class="l">tests automatisés</div></div>
+      <div class="card stat"><div class="v">2</div><div class="l">workflows GitHub Actions</div></div>
+      <div class="card stat"><div class="v tealc">7</div><div class="l">routes d'API + interface</div></div>
+      <div class="card stat"><div class="v">4</div><div class="l">hôpitaux UCI utilisés</div></div>
+    </div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>3</span></div>
+</section>
+
+<!-- 4. Données -->
+<section class="slide">
+  <div class="kicker">Données</div>
+  <h1>UCI Heart Disease : un centre pour apprendre, trois pour tester la réalité</h1>
+  <div class="row">
+    <div style="width:430px; display:grid; grid-template-columns:1fr 1fr; gap:18px; align-content:start">
+      <div class="card stat"><div class="v">303</div><div class="l">patients de Cleveland (entraînement + référence)</div></div>
+      <div class="card stat"><div class="v">13</div><div class="l">variables cliniques, sans one-hot</div></div>
+      <div class="card stat"><div class="v red">46 %</div><div class="l">de malades (sténose &gt; 50 %)</div></div>
+      <div class="card stat"><div class="v tealc">617</div><div class="l">patients de 3 autres hôpitaux</div></div>
+    </div>
+    <div class="col">
+      <h2 style="font-size:21px">Part de patients sans fluoroscopie (<code>ca</code>) ni thallium (<code>thal</code>)</h2>
+      <table style="margin-top:12px">
+        <tr><th>Site</th><th style="width:150px">ca manquant</th><th style="width:240px"></th><th style="width:110px">thal</th></tr>
+        <tr><td>Cleveland</td><td>4 %</td><td><div class="bar"><div style="width:4%; background:var(--teal)"></div></div></td><td>1 %</td></tr>
+        <tr><td>Budapest</td><td>99 %</td><td><div class="bar"><div style="width:99%; background:var(--heart)"></div></div></td><td>90 %</td></tr>
+        <tr><td>Zurich / Bâle</td><td>96 %</td><td><div class="bar"><div style="width:96%; background:var(--heart)"></div></div></td><td>42 %</td></tr>
+        <tr><td>Long Beach</td><td>99 %</td><td><div class="bar"><div style="width:99%; background:var(--heart)"></div></div></td><td>83 %</td></tr>
+      </table>
+      <p class="small muted" style="margin-top:16px">Les deux examens les plus informatifs ne sont presque jamais réalisés hors de Cleveland : une <b>dérive réelle</b>, non simulée.</p>
+    </div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>4</span></div>
+</section>
+
+<!-- 5. Architecture -->
+<section class="slide">
+  <div class="kicker">Architecture</div>
+  <h1 style="margin-bottom:34px">Huit étapes, une boucle de rétroaction</h1>
+  <div class="pipe">
+    <div class="stage"><span class="ic sky n">1</span><h2>Données</h2><p>4 fichiers UCI versionnés · qualité · SHA-256 · découpage stratifié</p><span class="arrow">→</span></div>
+    <div class="stage"><span class="ic teal n">2</span><h2>Entraînement</h2><p>XGBoost · CV 5 plis · équité · <code>PersistentTreeExplainer</code></p><span class="arrow">→</span></div>
+    <div class="stage"><span class="ic n">3</span><h2>MLflow</h2><p>modèle + explainer dans le même run · Registry · lignage · alias <code>champion</code></p><span class="arrow">→</span></div>
+    <div class="stage"><span class="ic amber n">4</span><h2>Gate SHAP</h2><p>top-3 · Kendall τ · sexe hors top-3 · plausibilité clinique · additivité</p></div>
+    <div class="stage"><span class="ic teal n">5</span><h2>FastAPI + Docker</h2><p><code>/predict</code> → probabilité + top-3 · auto-contrôle au démarrage</p><span class="arrow">→</span></div>
+    <div class="stage"><span class="ic n">6</span><h2>Audit</h2><p>JSONL horodaté · versions + empreintes · HMAC du patient · <code>/audit/{id}</code></p><span class="arrow">→</span></div>
+    <div class="stage"><span class="ic sky n">7</span><h2>Monitoring</h2><p>PSI + KS des SHAP · score pondéré · Evidently · rejeu de l'explainer</p><span class="arrow">→</span></div>
+    <div class="stage"><span class="ic amber n">8</span><h2>GitHub Actions</h2><p><code>ci.yml</code> à chaque push · <code>monitoring.yml</code> chaque lundi</p></div>
+  </div>
+  <div class="loop"><b>Boucle :</b> alerte de dérive → revue clinique → ré-entraînement → version <i>candidate</i> → tests + gate → <i>champion</i></div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>5</span></div>
+</section>
+
+<!-- 6. Modèle -->
+<section class="slide">
+  <div class="kicker">Modèle</div>
+  <h1>Un XGBoost sobre, sans course à l'AUC</h1>
+  <div class="row">
+    <div style="width:420px; display:grid; grid-template-columns:1fr 1fr; gap:16px; align-content:start">
+      <div class="card stat"><div class="v red">0,929</div><div class="l">AUC sur le test tenu à l'écart (n = 76)</div></div>
+      <div class="card stat"><div class="v" style="font-size:44px">0,891</div><div class="l">AUC en CV 5 plis (± 0,038)</div></div>
+      <div class="card stat"><div class="v tealc">0,83</div><div class="l">sensibilité</div></div>
+      <div class="card stat"><div class="v tealc">0,85</div><div class="l">spécificité</div></div>
+      <div class="card" style="grid-column:1 / -1"><p class="small" style="margin:0">200 arbres, profondeur 3, η = 0,05. Sensibilité femmes 0,67 (n = 26) vs hommes 0,88 : écart <b>signalé</b>.</p></div>
+    </div>
+    <div class="col"><img class="fig" src="../assets/roc_calibration.png" style="width:100%; margin-top:6px"><div class="caption">ROC et calibration sur le jeu de test.</div></div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>6</span></div>
+</section>
+
+<!-- 7. SHAP global -->
+<section class="slide">
+  <div class="kicker">Explicabilité globale</div>
+  <h1>Le modèle s'appuie sur ce qu'un cardiologue regarderait</h1>
+  <div class="row">
+    <div style="width:640px"><img class="fig" src="../assets/shap_beeswarm.png" style="width:100%"></div>
+    <div class="col">
+      <div class="card" style="margin-bottom:16px"><h2>Top-3 : <span class="red">ca · cp · thal</span></h2><p style="margin:0">vaisseaux atteints en fluoroscopie, douleur thoracique, défaut au thallium.</p></div>
+      <table>
+        <tr><th>Effet attendu</th><th>ρ</th><th></th></tr>
+        <tr><td>+ vaisseaux → + risque</td><td>+0,87</td><td class="ok">✓</td></tr>
+        <tr><td>angine d'effort → + risque</td><td>+0,82</td><td class="ok">✓</td></tr>
+        <tr><td>FC max. ↑ → − risque</td><td>−0,82</td><td class="ok">✓</td></tr>
+        <tr><td>sous-décalage ST ↑ → + risque</td><td>+0,67</td><td class="ok">✓</td></tr>
+        <tr><td>âge ↑ → + risque</td><td>+0,57</td><td class="ok">✓</td></tr>
+      </table>
+      <p class="small muted" style="margin-top:12px">Contrôlé à chaque version par le gate CI.</p>
+    </div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>7</span></div>
+</section>
+
+<!-- 8. Prédiction expliquée -->
+<section class="slide">
+  <div class="kicker">API /predict</div>
+  <h1>Chaque prédiction arrive avec ses trois raisons</h1>
+  <div class="row">
+    <div style="width:620px"><img class="fig" src="../assets/ui_demo.png" style="width:100%; height:430px; object-fit:cover; object-position:top; border:1px solid var(--line)"></div>
+    <div class="col">
+<pre>{ "probability": 0.954,
+  "risk_level": "élevé",
+  "top_factors": [
+    {"feature": "ca",   "shap": +1.37},
+    {"feature": "cp",   "shap": +0.81},
+    {"feature": "thal", "shap": -0.79}],
+  "model_version": "7",
+  "explainer_version": "7",
+  "request_id": "8ffc464a-…" }</pre>
+      <p class="small" style="margin-top:16px">Le 3<sup>e</sup> facteur <b class="tealc">diminue</b> le risque : le médecin voit l'élément rassurant pris en compte. Entrées validées (plages cliniques → 422), avertissement « non certifié » systématique.</p>
+    </div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>8</span></div>
+</section>
+
+<!-- 9. Explainer actif -->
+<section class="slide dark">
+  <div class="kicker">Cœur du projet</div>
+  <h1>L'explainer, géré comme un actif MLOps</h1>
+  <div class="row" style="gap:22px">
+    <div class="col card"><div class="head"><span class="ic">V</span><h2>Versionné</h2></div><p><code>mlflow.shap</code> dans le même run que le modèle · Registry · tags <code>model_version ⇄ explainer_version</code> · SHA-256</p></div>
+    <div class="col card"><div class="head"><span class="ic teal">T</span><h2>Testé</h2></div><p>11 tests : SHAP identiques à 10⁻⁵, valeur de base, top-3 des 76 patients, additivité, rechargement hors dépôt</p></div>
+    <div class="col card"><div class="head"><span class="ic amber">C</span><h2>Contrôlé</h2></div><p>gate bloquant en CI ; l'API <b>refuse de démarrer</b> si l'explainer ne reproduit pas ses SHAP de référence</p></div>
+    <div class="col card"><div class="head"><span class="ic sky">S</span><h2>Surveillé</h2></div><p>PSI + KS de ses sorties en production ; <b>rejeu</b> de l'explainer sur le journal d'audit</p></div>
+  </div>
+  <div class="row" style="margin-top:26px; gap:22px">
+    <div class="col card stat"><div class="v rose">2·10⁻¹⁶</div><div class="l">écart SHAP max. au démarrage de l'API</div></div>
+    <div class="col card stat"><div class="v rose">3,7·10⁻⁶</div><div class="l">erreur d'additivité (base + Σ SHAP = sortie)</div></div>
+    <div class="col card stat"><div class="v rose">0</div><div class="l">donnée patient dans l'artefact explainer</div></div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>9</span></div>
+</section>
+
+<!-- 10. Bugs -->
+<section class="slide">
+  <div class="kicker">Preuve par l'échec</div>
+  <h1>Les tests de cohérence ont trouvé deux vrais défauts de SHAP</h1>
+  <div class="row">
+    <div class="col card" style="background:#FDECEE"><div class="head"><span class="ic">1</span><h2>Explainer non rechargeable</h2></div><p><code>TreeExplainer.save()</code> écrit un champ que <code>load()</code> ne relit pas : l'explainer enregistré par <code>mlflow.shap</code> était <b>impossible à recharger</b>.</p></div>
+    <div class="col card" style="background:#FDECEE"><div class="head"><span class="ic">2</span><h2>Valeur de base fausse</h2></div><p>Rechargé, l'explainer affichait <b class="red">−0,168</b> au lieu de <b>−0,150</b> tant qu'aucun SHAP n'était calculé : l'API aurait renvoyé une base erronée à chaque redémarrage.</p></div>
+  </div>
+  <div class="card" style="margin-top:24px; background:#E8F6F4">
+    <div class="head"><span class="ic teal">✓</span><h2>Correction : <code>PersistentTreeExplainer</code></h2></div>
+    <p style="margin:0">Sérialise le modèle d'origine et les paramètres, synchronise la base sur le biais TreeSHAP natif d'XGBoost, code embarqué dans l'artefact (<code>code_paths</code>) → rechargeable dans un processus vierge. Sans test, ces erreurs seraient passées en production.</p>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>10</span></div>
+</section>
+
+<!-- 11. CI -->
+<section class="slide">
+  <div class="kicker">Intégration continue</div>
+  <h1>Une version ne passe que si son raisonnement reste approuvé</h1>
+  <div class="row">
+    <div class="col">
+      <h2 style="font-size:21px">Job <code>train-validate</code></h2>
+      <ol style="padding-left:24px; margin:8px 0 18px">
+        <li class="small">lint <code>ruff</code> → <code>python -m src.train</code></li>
+        <li class="small"><code>pytest test_shap_consistency.py</code></li>
+        <li class="small"><b>gate de classement SHAP</b> (bloquant)</li>
+        <li class="small">45 tests · trafic simulé · rapport de dérive</li>
+      </ol>
+      <h2 style="font-size:21px">Job <code>docker</code></h2>
+      <p class="small">build → <i>healthcheck</i> (auto-contrôle) → appel réel de <code>/predict</code></p>
+      <p class="small muted">+ <code>monitoring.yml</code> chaque lundi : échoue en cas d'alerte.</p>
+    </div>
+    <div style="width:600px">
+      <table>
+        <tr><th>Contrôle du gate</th><th>Actuel</th><th></th></tr>
+        <tr><td>Même top-3 que la baseline</td><td>ca, cp, thal</td><td class="ok">✓</td></tr>
+        <tr><td>Kendall τ ≥ 0,60</td><td>1,00</td><td class="ok">✓</td></tr>
+        <tr><td>Sexe hors du top-3</td><td>rang 4</td><td class="ok">✓</td></tr>
+        <tr><td>Sens clinique des 5 effets</td><td>ρ 0,57–0,87</td><td class="ok">✓</td></tr>
+        <tr><td>Additivité ≤ 10⁻⁴</td><td>3,7·10⁻⁶</td><td class="ok">✓</td></tr>
+      </table>
+      <p class="small muted" style="margin-top:14px">Mise à jour de la baseline = acte humain tracé, comme un plan de modifications prédéterminé (PCCP).</p>
+    </div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>11</span></div>
+</section>
+
+<!-- 12. Monitoring -->
+<section class="slide">
+  <div class="kicker">Monitoring</div>
+  <h1>Mesurer la dérive des explications, pas seulement des données</h1>
+  <div class="row">
+    <div class="col">
+      <div class="card" style="margin-bottom:12px; padding:16px 22px"><h2 style="font-size:20px">PSI personnalisé sur les SHAP</h2><p style="margin:0" class="small">déciles · résolution 0,05 log-odds · manquant = classe · <b>PSI* corrigé du biais</b> (B−1)(1/n+1/m) · χ² + Bonferroni</p></div>
+      <div class="card" style="margin-bottom:12px; padding:16px 22px"><h2 style="font-size:20px">KS en confirmation</h2><p style="margin:0" class="small">une variable ne dérive que si PSI <b>et</b> KS concordent</p></div>
+      <div class="card" style="padding:16px 22px"><h2 style="font-size:20px">Score S = Σ w<sub>j</sub> · min(PSI*<sub>j</sub>, 1)</h2><p style="margin:0" class="small"><span class="pill red">ALERTE</span> S ≥ 0,25 ou variable influente · <span class="pill amber">SURVEILLANCE</span> S ≥ 0,10 ou &gt; seuil q99 (double bootstrap)</p></div>
+    </div>
+    <div style="width:540px">
+      <img class="fig" src="../assets/drift_report_va.png" style="width:100%; max-height:300px; object-fit:contain">
+      <div class="card" style="margin-top:12px; background:#FFF3E6; padding:14px 18px"><p class="small" style="margin:0"><b class="amberc">Trouvé en rejouant la CI :</b> la 1<sup>re</sup> version alertait sur des patients <b>sans dérive</b> (13 surveillances + 1 alerte / 20). Corrigé : <b>0 alerte sur 50</b> fenêtres sans dérive.</p></div>
+    </div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>12</span></div>
+</section>
+
+<!-- 13. Expérience A -->
+<section class="slide">
+  <div class="kicker">Expérience A · dérive réelle</div>
+  <h1 style="font-size:40px">Ailleurs, le modèle déclare presque tout le monde malade</h1>
+  <img class="fig" src="../assets/sites_shap_drift.png" style="width:100%; max-height:300px; object-fit:contain">
+  <div class="row" style="margin-top:14px; gap:20px">
+    <div class="col card"><p style="margin:0" class="small"><b class="red">Long Beach :</b> 100 % de positifs pour 75 % de malades — spécificité <b>0,00</b>. Budapest : 84 % de positifs pour 36 %.</p></div>
+    <div class="col card"><p style="margin:0" class="small"><b class="tealc">Sans un seul label</b>, le monitoring SHAP lève une ALERTE sur les 3 sites (S = 0,72–0,81)…</p></div>
+    <div class="col card"><p style="margin:0" class="small">…et désigne la cause : <code>ca</code>/<code>thal</code> manquants, une direction par défaut apprise sur <b>1 seul patient</b>.</p></div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>13</span></div>
+</section>
+
+<!-- 14. Expérience B -->
+<section class="slide">
+  <div class="kicker">Expérience B · 4 scénarios × 50 trajectoires de 12 mois</div>
+  <h1 style="font-size:38px; margin-bottom:14px">Signaux sans label (haut) vs performance clinique (bas)</h1>
+  <img class="fig" src="../assets/study_timelines.png" style="width:100%; max-height:500px; object-fit:contain">
+  <div class="footer"><span>Dérive à partir du mois 4 · labels connus à +3 mois · seuils q99 (double bootstrap) · persistance 2 mois</span><span>14</span></div>
+</section>
+
+<!-- 15. Résultats chiffrés -->
+<section class="slide">
+  <div class="kicker">Résultats</div>
+  <h1>Ce que disent les 200 trajectoires</h1>
+  <div class="row" style="gap:20px">
+    <div class="col card stat"><div class="v red">≈ 2 mois</div><div class="l">d'avance médiane sur la dégradation connue (recrutement, mesure) — jusqu'à 5 avec des seuils agressifs</div></div>
+    <div class="col card stat"><div class="v tealc">0 %</div><div class="l">d'alarmes avant le début des dérives, tous signaux ; 0 alerte sur 50 fenêtres sans dérive</div></div>
+    <div class="col card stat"><div class="v amberc" style="font-size:46px">92 · 54 · 2 %</div><div class="l">dérive de mesure détectée : <b>SHAP</b> · variables brutes · prédictions</div></div>
+  </div>
+  <div class="row" style="gap:20px; margin-top:20px">
+    <div class="col card stat"><div class="v">0 % <span style="font-size:30px; color:var(--slate)">vs</span> 100 %</div><div class="l">score SHAP vs variables brutes (alerte forte) pour une dérive <b>sans impact</b> (tensiomètre)</div></div>
+    <div class="col card stat"><div class="v red">0,78 → 0,57</div><div class="l">chute de sensibilité en dérive de mesure, alors que le Brier bouge peu : suivre sensibilité <b>et</b> spécificité</div></div>
+    <div class="col card stat"><div class="v" style="color:#8A96A3">0 %</div><div class="l">détection d'une dérive de <b>concept</b> sans label : l'angle mort</div></div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>15</span></div>
+</section>
+
+<!-- 16. Réponse -->
+<section class="slide dark">
+  <div class="kicker">Réponse à la question</div>
+  <h1>Oui, sous conditions — et avec une avance modeste</h1>
+  <div class="row" style="gap:22px; margin-top:10px">
+    <div class="col card"><div class="head"><span class="ic teal">✓</span><h2>Elle prévient</h2></div><p>Alerte immédiate et sans label sur les 3 hôpitaux réels. En simulation : ~2 mois avant la confirmation par les diagnostics, sans fausse alarme.</p></div>
+    <div class="col card"><div class="head"><span class="ic amber">≈</span><h2>Elle hiérarchise</h2></div><p>Voit les dérives qui comptent (92 % vs 54 % et 2 %), reste calme quand une variable peu utilisée dérive. Elle dit <b>où</b> regarder.</p></div>
+    <div class="col card"><div class="head"><span class="ic">✗</span><h2>Elle ne suffit pas</h2></div><p>Aveugle à la dérive de concept ; en dérive progressive, elle confirme les premiers changements d'avis plus qu'elle ne les précède.</p></div>
+  </div>
+  <div style="margin-top:30px; font-size:26px; line-height:1.4"><span class="rose">L'une prévient, l'autre confirme :</span> garder aussi le suivi de la sensibilité et de la spécificité.</div>
+  <svg class="ecg" style="top:500px" viewBox="0 0 1280 120" preserveAspectRatio="none"><polyline fill="none" stroke="#D7263D" stroke-width="4" stroke-linejoin="round" points="0,70 520,70 545,58 570,70 640,70 660,84 682,8 706,112 726,70 780,70 820,50 860,70 1280,70"/></svg>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>16</span></div>
+</section>
+
+<!-- 17. Conformité -->
+<section class="slide">
+  <div class="kicker">Conformité médicale</div>
+  <h1>Confidentialité, réglementation, traçabilité</h1>
+  <div class="row" style="gap:22px">
+    <div class="col card"><div class="head"><span class="ic teal">🔒</span><h2>Confidentialité</h2></div><ul class="small" style="padding-left:20px"><li>Loi <b>09-08</b> (CNDP), RGPD art. 9, 22, 25, 35</li><li>référence patient → <b>HMAC-SHA256</b> salé</li><li>aucune donnée patient dans l'explainer</li><li>minimisation : ni nom, ni IP</li></ul></div>
+    <div class="col card"><div class="head"><span class="ic">§</span><h2>Réglementation</h2></div><ul class="small" style="padding-left:20px"><li>dispositif médical logiciel : loi <b>84-12</b>, MDR classe IIa+</li><li><b>AI Act</b> : système à haut risque</li><li>ISO 14971 · IEC 62304 · GMLP/PCCP</li><li>avertissement « non certifié »</li></ul></div>
+    <div class="col card"><div class="head"><span class="ic sky">⟲</span><h2>Traçabilité</h2></div><ul class="small" style="padding-left:20px"><li>chaque prédiction : versions, SHA-256, SHAP complets</li><li><code>/audit/{request_id}</code> rejoue la décision</li><li>MLflow : données, commit, bibliothèques</li><li>baseline SHAP approuvée et datée</li></ul></div>
+  </div>
+  <p class="small muted" style="margin-top:18px">Écart restant avant un usage clinique : données récentes, validation prospective multicentrique, système qualité ISO 13485, étude d'utilisabilité.</p>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>17</span></div>
+</section>
+
+<!-- 18. Limites -->
+<section class="slide">
+  <div class="kicker">Recul critique</div>
+  <h1>Limites et perspectives</h1>
+  <div class="row" style="gap:28px">
+    <div class="col">
+      <h2 style="color:var(--heart)">Limites</h2>
+      <ul>
+        <li>303 patients, collecte 1981–1988, majoritairement masculins</li>
+        <li>chronologies simulées par ré-échantillonnage de 76 patients</li>
+        <li>SHAP n'est pas causal ; variables corrélées</li>
+        <li>dérive de concept invisible sans labels</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h2 style="color:var(--teal)">Perspectives</h2>
+      <ul>
+        <li>abstention quand un examen influent manque</li>
+        <li>détecteur multivarié sur les vecteurs SHAP, CUSUM</li>
+        <li>suivi de la performance par sous-groupe</li>
+        <li>déploiement cloud : registre MLflow distant, audit chiffré</li>
+      </ul>
+    </div>
+  </div>
+  <div class="row" style="gap:20px; margin-top:34px">
+    <div class="col card"><div class="head"><span class="ic teal">1</span><h2>Court terme</h2></div><p class="small" style="margin:0">abstention si <code>ca</code>/<code>thal</code> manquent · revue humaine de la baseline SHAP</p></div>
+    <div class="col card"><div class="head"><span class="ic amber">2</span><h2>Moyen terme</h2></div><p class="small" style="margin:0">ré-entraînement multi-sites · seuils recalibrés sur données réelles</p></div>
+    <div class="col card"><div class="head"><span class="ic sky">3</span><h2>Long terme</h2></div><p class="small" style="margin:0">validation clinique prospective · dossier réglementaire</p></div>
+  </div>
+  <div class="footer"><span>Pipeline MLOps explicable — risque cardiaque</span><span>18</span></div>
+</section>
+
+<!-- 19. Merci -->
+<section class="slide dark">
+  <div class="kicker" style="margin-top:30px">Merci de votre attention</div>
+  <h1 style="font-size:54px">Questions&nbsp;?</h1>
+  <div class="row" style="margin-top:30px">
+    <div class="col">
+      <p class="muted" style="font-size:18px; margin-bottom:10px">Démarrage en 3 commandes</p>
+<pre>pip install -r requirements.txt
+python -m src.train
+uvicorn src.app:app --reload</pre>
+    </div>
+    <div class="col">
+      <p class="muted" style="font-size:18px; margin-bottom:10px">Livrables</p>
+      <ul style="font-size:19px">
+        <li>dépôt <code>heart-xai-mlops</code> (code, tests, CI)</li>
+        <li>rapport PDF (39 pages)</li>
+        <li>cette présentation (PDF + PPTX)</li>
+      </ul>
+    </div>
+  </div>
+  <svg class="ecg" style="top:560px" viewBox="0 0 1280 120" preserveAspectRatio="none">
+    <polyline fill="none" stroke="#D7263D" stroke-width="4" stroke-linejoin="round" points="0,70 380,70 405,58 430,70 500,70 520,84 542,8 566,112 586,70 640,70 680,50 720,70 1280,70"/>
+  </svg>
+  <div class="footer"><span>Majd SAIDI &amp; Malak DRISSI · ENSAM Rabat · INDIA</span><span>19</span></div>
+</section>
+
+</body>
+</html>

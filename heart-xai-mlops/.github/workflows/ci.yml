@@ -1,0 +1,106 @@
+name: CI — pipeline MLOps explicable
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.10"
+
+jobs:
+  train-validate:
+    name: Entraînement · cohérence SHAP · gate de classement
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Installation des dépendances
+        run: pip install -r requirements.txt
+
+      - name: Qualité du code (ruff)
+        run: ruff check src tests monitoring
+
+      - name: Entraînement + journalisation MLflow (modèle ET explainer versionnés)
+        run: python -m src.train
+
+      - name: Cohérence de l'explainer rechargé vs enregistrement d'entraînement
+        run: pytest tests/test_shap_consistency.py -v
+
+      - name: Contrôle de classement SHAP (bloquant)
+        run: python -m src.shap_gate
+
+      - name: Suite de tests complète (API, dérive, données, gate)
+        run: pytest -v --junitxml=reports/junit.xml
+
+      - name: Monitoring — trafic simulé puis rapport de dérive SHAP (production)
+        run: |
+          python monitoring/simulate_traffic.py --site cleveland --n 80
+          python monitoring/drift_report.py --window 80 --fail-on alert
+
+      - name: Monitoring — déploiement simulé sur le site VA Long Beach (dérive attendue)
+        run: |
+          python monitoring/drift_report.py --site va
+          cat monitoring/reports/drift_report_va.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publication des artefacts (bundle, rapports, MLflow)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlops-artifacts-${{ github.sha }}
+          path: |
+            artifacts/
+            monitoring/reports/
+            reports/
+            mlflow.db
+            mlruns/
+          retention-days: 30
+
+  docker:
+    name: Image Docker · test de fumée de l'API
+    needs: train-validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Construction de l'image
+        run: docker build -t heart-xai-api:ci .
+
+      - name: Démarrage du conteneur
+        run: docker run -d --name api -p 8000:8000 -e AUDIT_SALT=ci-salt heart-xai-api:ci
+
+      - name: Attente du healthcheck (auto-contrôle explainer/modèle)
+        run: |
+          for i in $(seq 1 40); do
+            if curl -fsS http://localhost:8000/health; then exit 0; fi
+            sleep 3
+          done
+          docker logs api
+          exit 1
+
+      - name: Appel /predict — probabilité + top-3 SHAP
+        run: |
+          curl -fsS -X POST http://localhost:8000/predict \
+            -H "Content-Type: application/json" \
+            -d '{"age":63,"sex":1,"cp":4,"trestbps":145,"chol":233,"fbs":1,"restecg":2,"thalach":150,"exang":0,"oldpeak":2.3,"slope":3,"ca":0,"thal":6}' \
+            | tee response.json
+          python3 -c "import json; r=json.load(open('response.json')); assert 0 <= r['probability'] <= 1; assert len(r['top_factors']) == 3; print('OK', r['probability'], [f['feature'] for f in r['top_factors']])"
+
+      - name: Arrêt
+        if: always()
+        run: docker rm -f api

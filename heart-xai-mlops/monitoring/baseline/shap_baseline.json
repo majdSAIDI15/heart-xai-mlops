@@ -1,0 +1,44 @@
+{
+  "global_importance": {
+    "ca": 1.0778792210315402,
+    "cp": 0.8802421343953986,
+    "thal": 0.8652799428489647,
+    "sex": 0.4907921834995872,
+    "age": 0.4666379138851832,
+    "oldpeak": 0.3273916449681182,
+    "thalach": 0.2952907992232787,
+    "chol": 0.25363646534663675,
+    "slope": 0.22742407768964767,
+    "restecg": 0.2159527814701984,
+    "trestbps": 0.08501685347628633,
+    "exang": 0.07208924975834395,
+    "fbs": 0.03606736202920346
+  },
+  "ranking": [
+    "ca",
+    "cp",
+    "thal",
+    "sex",
+    "age",
+    "oldpeak",
+    "thalach",
+    "chol",
+    "slope",
+    "restecg",
+    "trestbps",
+    "exang",
+    "fbs"
+  ],
+  "clinical_direction": {
+    "ca": 0.8693809124410156,
+    "oldpeak": 0.6684690187384548,
+    "exang": 0.8217926380392278,
+    "thalach": -0.8181140883052338,
+    "age": 0.5721834883150855
+  },
+  "approved_by": "baseline-initiale-auto (revue humaine a faire)",
+  "approved_at": "2026-12-08T20:07:09+00:00",
+  "model_version": "1",
+  "explainer_version": "1",
+  "data_sha256": "a74b7efa387bc9d108d7d0115d831fe9b414b29ae7124f331b622b4efa0427c8"
+}

@@ -1,0 +1,22 @@
+# Versions testées (Python 3.10, Windows 11 + Ubuntu CI)
+# --- Modèle & explicabilité
+xgboost==3.0.5          # >= 3.1 stocke base_score sous forme vectorielle, non lisible par shap 0.49
+shap==0.49.1
+scikit-learn==1.7.2
+numpy==2.2.6
+pandas==2.3.3
+scipy==1.15.3
+cloudpickle==3.1.3
+matplotlib==3.10.9
+# --- MLOps
+mlflow==3.18.0
+evidently==0.7.23
+# --- Service
+fastapi==0.162.5
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+httpx==0.29.0
+# --- Qualité
+pytest==9.2.0
+ruff==0.17.6
+tabulate==0.10.0

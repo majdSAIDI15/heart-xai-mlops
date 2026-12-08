@@ -1,0 +1,29 @@
+[project]
+name = "heart-xai-mlops"
+version = "1.0.0"
+description = "Pipeline MLOps explicable pour la prédiction du risque cardiaque (XGBoost + SHAP + MLflow + FastAPI)"
+requires-python = ">=3.10"
+readme = "README.md"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+    "ignore::FutureWarning",
+    "ignore::UserWarning",
+]
+
+[tool.ruff]
+line-length = 135
+target-version = "py310"
+extend-exclude = ["docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008", "B905"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["src", "monitoring"]

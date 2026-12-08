@@ -1,0 +1,4 @@
+# Génération du rapport et de la présentation (python docs/build_docs.py)
+markdown==3.10.3
+pymupdf==1.28.2
+python-pptx==1.0.2

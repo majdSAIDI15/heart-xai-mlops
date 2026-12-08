@@ -1,0 +1,56 @@
+name: Monitoring planifié — dérive des explications
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # chaque lundi 06:00 UTC
+  workflow_dispatch:
+    inputs:
+      site:
+        description: "Site simulant la production (cleveland = pas de dérive ; hungarian/va/switzerland = dérive réelle, alerte attendue)"
+        required: false
+        default: "hungarian"
+        type: choice
+        options: [cleveland, hungarian, switzerland, va]
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    name: Rapport hebdomadaire PSI / KS des SHAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.10"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Reconstruction du bundle versionné
+        run: python -m src.train --no-figures
+
+      - name: Trafic de la semaine (simulé via l'API)
+        run: python monitoring/simulate_traffic.py --site "${{ inputs.site || 'cleveland' }}" --n 150 --seed "${{ github.run_number }}"
+
+      - name: Rapport de dérive (PSI + KS + Evidently)
+        id: drift
+        run: |
+          set +e
+          python monitoring/drift_report.py --window 150 --fail-on alert
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          cat monitoring/reports/drift_report_production.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drift-report-${{ github.run_number }}
+          path: monitoring/reports/
+
+      - name: Échec si alerte de dérive (notification GitHub)
+        if: steps.drift.outputs.exit_code != '0'
+        run: |
+          echo "::error::Alerte de dérive des explications SHAP — revue clinique requise avant poursuite."
+          exit 1

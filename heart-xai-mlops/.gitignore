@@ -1,0 +1,28 @@
+# Environnements
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Sorties générées (reproductibles via `python -m src.train`)
+mlruns/
+mlflow.db
+artifacts/
+logs/
+/reports/
+monitoring/reports/*
+!monitoring/reports/study/
+monitoring/reports/study/study_timelines.csv
+
+# Divers
+.env
+*.log
+.DS_Store
+Thumbs.db
+
+# Intermédiaires de génération des documents
+docs/dist/slides_png/
+docs/rapport/rapport.html
+ci_local.sh

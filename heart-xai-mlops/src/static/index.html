@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CardioXAI — Risque coronarien explicable</title>
+<style>
+  :root { --ink:#14213D; --heart:#D7263D; --teal:#1B998B; --amber:#F4A259; --slate:#5C6B7A; --mist:#E9EEF3; --line:#D5DCE3; --bg:#F6F8FA; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI", system-ui, -apple-system, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  header { background:var(--ink); color:#fff; padding:18px 32px; display:flex; align-items:center; justify-content:space-between; }
+  header h1 { margin:0; font-size:20px; font-weight:650; letter-spacing:.2px; }
+  header h1 span { color:#ff8a98; }
+  header .sub { font-size:12.5px; opacity:.75; margin-top:3px; }
+  .badges { display:flex; gap:8px; flex-wrap:wrap; }
+  .badge { background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); border-radius:999px; padding:4px 11px; font-size:12px; }
+  .badge.ok { background:rgba(27,153,139,.3); border-color:rgba(27,153,139,.7); }
+  main { display:grid; grid-template-columns: 1.05fr 1fr; gap:22px; padding:24px 32px; max-width:1320px; margin:0 auto; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px 22px; box-shadow:0 1px 2px rgba(20,33,61,.04); }
+  .card h2 { margin:0 0 4px; font-size:16px; }
+  .hint { color:var(--slate); font-size:12.5px; margin:0 0 14px; }
+  fieldset { border:none; padding:0; margin:0 0 14px; }
+  legend { font-size:11.5px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:var(--slate); margin-bottom:8px; }
+  .grid { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px 12px; }
+  label { display:flex; flex-direction:column; font-size:12.5px; font-weight:600; gap:4px; }
+  input, select { font:inherit; font-weight:400; font-size:13.5px; padding:7px 9px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  input:focus, select:focus { outline:2px solid rgba(27,153,139,.35); border-color:var(--teal); }
+  .actions { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:6px; }
+  button { font:inherit; font-size:13.5px; border-radius:9px; padding:9px 16px; cursor:pointer; border:1px solid var(--line); background:#fff; color:var(--ink); }
+  button.primary { background:var(--heart); border-color:var(--heart); color:#fff; font-weight:650; padding:10px 22px; }
+  button.primary:hover { filter:brightness(.95); }
+  .presets { margin-left:auto; display:flex; gap:6px; }
+  .presets button { font-size:12px; padding:6px 10px; }
+  .result-empty { color:var(--slate); text-align:center; padding:60px 10px; font-size:14px; }
+  .proba { display:flex; align-items:flex-end; gap:14px; }
+  .proba .value { font-size:56px; font-weight:750; line-height:1; letter-spacing:-1px; }
+  .chip { display:inline-block; border-radius:999px; padding:5px 12px; font-size:12.5px; font-weight:700; color:#fff; margin-bottom:8px; }
+  .gauge { height:10px; border-radius:999px; background:linear-gradient(90deg, var(--teal), var(--amber) 50%, var(--heart)); position:relative; margin:16px 0 6px; }
+  .gauge .marker { position:absolute; top:-5px; width:4px; height:20px; border-radius:2px; background:var(--ink); transform:translateX(-2px); transition:left .4s; }
+  .scale { display:flex; justify-content:space-between; font-size:11px; color:var(--slate); }
+  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.6px; color:var(--slate); margin:22px 0 10px; }
+  .factor { display:grid; grid-template-columns: 26px 1fr 170px; gap:10px; align-items:center; padding:9px 0; border-top:1px solid var(--mist); }
+  .factor .rank { width:26px; height:26px; border-radius:50%; background:var(--ink); color:#fff; font-size:12.5px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+  .factor .name { font-weight:650; font-size:13.5px; }
+  .factor .val { color:var(--slate); font-size:12.5px; }
+  .bar { position:relative; height:12px; background:var(--mist); border-radius:6px; }
+  .bar .fill { position:absolute; top:0; height:12px; border-radius:6px; }
+  .bar .mid { position:absolute; left:50%; top:-3px; width:1px; height:18px; background:var(--slate); }
+  .contrib { font-size:11.5px; font-weight:700; text-align:right; margin-top:3px; }
+  .meta { display:grid; grid-template-columns: 1fr 1fr; gap:6px 16px; font-size:12px; color:var(--slate); margin-top:16px; padding-top:12px; border-top:1px solid var(--mist); }
+  .meta b { color:var(--ink); font-weight:600; }
+  .disclaimer { margin-top:14px; background:#FFF4E5; border:1px solid #F7D7AE; color:#7A4B12; border-radius:10px; padding:10px 12px; font-size:12px; }
+  .global { grid-column: 1 / -1; }
+  .gbar { display:grid; grid-template-columns: 250px 1fr 60px; gap:10px; align-items:center; font-size:12.5px; margin:5px 0; }
+  .gbar .track { height:10px; background:var(--mist); border-radius:5px; overflow:hidden; }
+  .gbar .track div { height:100%; background:var(--teal); border-radius:5px; }
+  .gbar.top .track div { background:var(--heart); }
+  .error { color:var(--heart); font-size:13px; margin-top:10px; }
+  @media (max-width: 1000px) { main { grid-template-columns:1fr; } .grid { grid-template-columns:repeat(2, 1fr);} }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Cardio<span>XAI</span> — risque coronarien explicable</h1>
+    <div class="sub">XGBoost + SHAP TreeExplainer · versions tracées dans MLflow · chaque prédiction est auditée</div>
+  </div>
+  <div class="badges" id="badges"><span class="badge">connexion…</span></div>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Dossier patient</h2>
+    <p class="hint">Variables du protocole UCI Cleveland. Les examens invasifs (fluoroscopie, thallium) sont optionnels.</p>
+    <form id="form">
+      <fieldset><legend>Profil &amp; symptômes</legend><div class="grid">
+        <label>Âge (ans)<input name="age" type="number" min="18" max="100" required></label>
+        <label>Sexe<select name="sex"><option value="0">Femme</option><option value="1">Homme</option></select></label>
+        <label>Douleur thoracique<select name="cp">
+          <option value="1">Angine typique</option><option value="2">Angine atypique</option>
+          <option value="3">Non angineuse</option><option value="4">Asymptomatique</option></select></label>
+        <label>Angine d'effort<select name="exang"><option value="0">Non</option><option value="1">Oui</option></select></label>
+      </div></fieldset>
+      <fieldset><legend>Mesures de repos</legend><div class="grid">
+        <label>PA systolique (mmHg)<input name="trestbps" type="number" min="80" max="220" required></label>
+        <label>Cholestérol (mg/dl)<input name="chol" type="number" min="100" max="600" required></label>
+        <label>Glycémie à jeun &gt; 120<select name="fbs"><option value="0">Non</option><option value="1">Oui</option></select></label>
+        <label>ECG de repos<select name="restecg"><option value="0">Normal</option><option value="1">Anomalie ST-T</option><option value="2">Hypertrophie VG</option></select></label>
+      </div></fieldset>
+      <fieldset><legend>Épreuve d'effort</legend><div class="grid">
+        <label>FC max (bpm)<input name="thalach" type="number" min="60" max="220" required></label>
+        <label>Sous-décalage ST (mm)<input name="oldpeak" type="number" min="0" max="7" step="0.1" required></label>
+        <label>Pente ST<select name="slope"><option value="1">Ascendante</option><option value="2">Plate</option><option value="3">Descendante</option></select></label>
+      </div></fieldset>
+      <fieldset><legend>Examens complémentaires (optionnels)</legend><div class="grid">
+        <label>Vaisseaux colorés<select name="ca"><option value="">Non réalisé</option><option>0</option><option>1</option><option>2</option><option>3</option></select></label>
+        <label>Thallium<select name="thal"><option value="">Non réalisé</option><option value="3">Normal</option><option value="6">Défaut fixe</option><option value="7">Défaut réversible</option></select></label>
+        <label>Réf. dossier (pseudonymisée)<input name="patient_ref" type="text" maxlength="64" placeholder="ex. IPP-000123"></label>
+      </div></fieldset>
+      <div class="actions">
+        <button type="submit" class="primary">Évaluer le risque</button>
+        <div class="presets">
+          <button type="button" data-preset="high">Cas 1 · risque élevé</button>
+          <button type="button" data-preset="low">Cas 2 · risque faible</button>
+          <button type="button" data-preset="mid">Cas 3 · intermédiaire</button>
+        </div>
+      </div>
+      <div class="error" id="error"></div>
+    </form>
+  </section>
+
+  <section class="card" id="result">
+    <h2>Résultat &amp; explication</h2>
+    <div class="result-empty">Renseignez un dossier ou choisissez un cas, puis cliquez sur « Évaluer le risque ».</div>
+  </section>
+
+  <section class="card global">
+    <h2>Ce sur quoi le modèle s'appuie globalement</h2>
+    <p class="hint">Importance moyenne |SHAP| sur la fenêtre de référence (jeu de test Cleveland). Le top-3 (rouge) est contrôlé en CI à chaque nouvelle version.</p>
+    <div id="global"></div>
+  </section>
+</main>
+
+<script>
+const PRESETS = {
+  high: {age:67, sex:1, cp:4, trestbps:160, chol:286, fbs:0, restecg:2, thalach:108, exang:1, oldpeak:1.5, slope:2, ca:3, thal:3},
+  low:  {age:41, sex:0, cp:2, trestbps:130, chol:204, fbs:0, restecg:2, thalach:172, exang:0, oldpeak:1.4, slope:1, ca:0, thal:3},
+  mid:  {age:63, sex:1, cp:4, trestbps:145, chol:233, fbs:1, restecg:2, thalach:150, exang:0, oldpeak:2.3, slope:3, ca:0, thal:6},
+};
+const FLOATS = ["trestbps","chol","thalach","oldpeak"];
+const form = document.getElementById("form");
+const fmt = (x, d=2) => Number(x).toLocaleString("fr-FR", {minimumFractionDigits:d, maximumFractionDigits:d});
+
+function fill(p) { for (const [k,v] of Object.entries(p)) { const el = form.elements[k]; if (el) el.value = v ?? ""; } }
+document.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => { fill(PRESETS[b.dataset.preset]); form.requestSubmit(); });
+
+function payload() {
+  const out = {};
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    if (el.name === "patient_ref") { if (el.value) out.patient_ref = el.value; continue; }
+    if (el.value === "") { out[el.name] = null; continue; }
+    out[el.name] = FLOATS.includes(el.name) ? parseFloat(el.value) : parseInt(el.value, 10);
+  }
+  return out;
+}
+
+form.onsubmit = async (e) => {
+  e.preventDefault();
+  document.getElementById("error").textContent = "";
+  const r = await fetch("/predict", {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload())});
+  const body = await r.json();
+  if (!r.ok) { document.getElementById("error").textContent = "Saisie invalide : " + (body.detail || []).map(d => d.loc.slice(-1)[0] + " — " + d.msg).join(" · "); return; }
+  render(body);
+};
+
+function render(b) {
+  const color = {"faible":"var(--teal)", "modéré":"var(--amber)", "élevé":"var(--heart)"}[b.risk_level];
+  const maxAbs = Math.max(...b.top_factors.map(f => Math.abs(f.shap_value)), 0.5);
+  const factors = b.top_factors.map(f => {
+    const w = Math.abs(f.shap_value) / maxAbs * 50;
+    const up = f.shap_value > 0;
+    const style = up ? `left:50%; width:${w}%; background:var(--heart)` : `left:${50-w}%; width:${w}%; background:var(--teal)`;
+    return `<div class="factor"><div class="rank">${f.rank}</div>
+      <div><div class="name">${f.label}</div><div class="val">Valeur : ${f.value_display}</div></div>
+      <div><div class="bar"><div class="mid"></div><div class="fill" style="${style}"></div></div>
+      <div class="contrib" style="color:${up ? "var(--heart)" : "var(--teal)"}">${up ? "▲" : "▼"} ${f.direction} (${f.shap_value > 0 ? "+" : ""}${fmt(f.shap_value)})</div></div></div>`;
+  }).join("");
+  document.getElementById("result").innerHTML = `
+    <h2>Résultat &amp; explication</h2>
+    <span class="chip" style="background:${color}">Risque ${b.risk_level}</span>
+    <div class="proba"><div class="value" style="color:${color}">${fmt(100*b.probability,0)} %</div>
+      <div class="hint" style="margin:0 0 8px">probabilité estimée de maladie coronarienne<br>décision au seuil ${fmt(b.decision_threshold,1)} : <b>${b.prediction ? "positif" : "négatif"}</b></div></div>
+    <div class="gauge"><div class="marker" style="left:${100*b.probability}%"></div></div>
+    <div class="scale"><span>0 %</span><span>35 %</span><span>65 %</span><span>100 %</span></div>
+    <h3>Top-3 des facteurs (SHAP, log-odds)</h3>${factors}
+    <div class="meta">
+      <div>Modèle : <b>${b.model_name} v${b.model_version}</b></div><div>Explainer : <b>v${b.explainer_version}</b></div>
+      <div>Valeur de base : <b>${fmt(b.base_value)}</b> (log-odds)</div><div>Audit : <b>${b.request_id.slice(0,8)}…</b></div>
+    </div>
+    <div class="disclaimer">⚠ ${b.disclaimer}</div>`;
+}
+
+async function init() {
+  try {
+    const h = await (await fetch("/health")).json();
+    document.getElementById("badges").innerHTML =
+      `<span class="badge">modèle v${h.model_version}</span><span class="badge">explainer v${h.explainer_version}</span>` +
+      `<span class="badge ok">auto-contrôle SHAP ✓</span>`;
+    const g = await (await fetch("/explain/global")).json();
+    const max = g.global_importance[0].mean_abs_shap;
+    document.getElementById("global").innerHTML = g.global_importance.map((x, i) =>
+      `<div class="gbar ${i < 3 ? "top" : ""}"><span>${x.label}</span><div class="track"><div style="width:${100*x.mean_abs_shap/max}%"></div></div><span>${fmt(x.mean_abs_shap,3)}</span></div>`).join("");
+  } catch (e) { document.getElementById("badges").innerHTML = `<span class="badge">API indisponible</span>`; }
+  const demo = new URLSearchParams(location.search).get("demo");
+  fill(PRESETS[demo] || PRESETS.mid);
+  if (PRESETS[demo]) form.requestSubmit();
+}
+init();
+</script>
+</body>
+</html>
